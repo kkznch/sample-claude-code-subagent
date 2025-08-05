@@ -1,0 +1,37 @@
+{
+  "extends": "@tsconfig/bun/tsconfig.json",
+  "compilerOptions": {
+    // Path resolution for cleaner imports
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+
+    // Enhanced strictness for backend development
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "useUnknownInCatchVariables": true,
+    "noUncheckedSideEffectImports": true,
+
+    // Code quality (enabled for backend strictness)
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Development experience
+    "sourceMap": true,
+    "removeComments": false
+  },
+  "include": [
+    "src/**/*",
+    "*.ts",
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "*.test.ts",
+    "*.spec.ts",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}

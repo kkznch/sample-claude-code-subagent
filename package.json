@@ -1,0 +1,11 @@
+{
+  "name": "sample-claude-code-subagent",
+  "scripts": {
+    "dev": "bun run src/server.ts"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "^1.0.8",
+    "@types/bun": "latest"
+  },
+  "private": true
+}
