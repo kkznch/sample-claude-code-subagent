@@ -1,5 +1,5 @@
 ---
 name: testing-expert
-description:
+description: I'm testing expert.
 model: sonnet
 ---
