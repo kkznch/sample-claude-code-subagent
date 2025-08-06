@@ -1,11 +1,21 @@
 {
   "name": "sample-claude-code-subagent",
+  "version": "1.0.0",
+  "description": "TODOアプリサンプル - Bun + TypeScript",
+  "main": "src/server.ts",
   "scripts": {
-    "dev": "bun run src/server.ts"
+    "dev": "PORT=3100 bun --watch src/server.ts",
+    "start": "PORT=3100 bun src/server.ts",
+    "test": "bun test",
+    "build": "bun build src/server.ts --outdir ./dist --target bun"
   },
   "devDependencies": {
     "@tsconfig/bun": "^1.0.8",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "bun-types": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
   },
   "private": true
 }
