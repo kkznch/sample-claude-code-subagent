@@ -158,4 +158,118 @@ import { isTodo, isCreateTodoRequest } from './types.js';
 - ✅ `/Users/kekezun/ghq/github.com/kkznch/sample-claude-code-subagent/worktree/with-subagent-t-wada/src/interfaces.ts` (新規作成)
 - ✅ `/Users/kekezun/ghq/github.com/kkznch/sample-claude-code-subagent/worktree/with-subagent-t-wada/src/utils/index.ts` (新規作成)
 
+### Task 12: テストヘルパーと環境構築 (涼宮ハルヒ)
+**Status**: COMPLETED  
+**Started**: 2025-08-07  
+**Completed**: 2025-08-07  
+
+#### 作業内容
+
+**1. src/__tests__/test-helpers.ts作成**
+テストに必要なヘルパー関数群の実装:
+```typescript
+// 主要な機能
+- TEST_CONFIG: テスト用設定 (port: 3101, timeout: 5000ms)
+- startTestServer/stopTestServer: テストサーバー管理
+- testFetch/testFetchJson: HTTP リクエストヘルパー
+- API操作ヘルパー: getTodos, createTodo, updateTodo, deleteTodo
+- テストデータ生成: createTestTodoRequest, generateTestTodos
+- アサーション: assertSuccess, assertError, assertValidTodo
+- クリーンアップ: clearAllTodos, waitFor
+- パフォーマンス: measureTime, assertWithinTimeLimit
+```
+
+**2. src/__tests__/setup.ts作成**  
+テスト環境のセットアップとクリーンアップ:
+```typescript
+// 主要な機能
+- globalSetup/globalTeardown: 全体セットアップ
+- beforeEach/afterEach: テスト間の分離
+- configureTestEnvironment: 環境変数設定
+- initializeMocks/resetMocks: モック管理 (Bun対応)
+- TestPerformanceMonitor: パフォーマンス計測
+- エラーハンドリング: uncaughtException対応
+```
+
+**3. src/__tests__/basic.test.ts作成**
+基本的な動作確認テスト:
+```typescript
+// テスト範囲 (26テスト全て成功)
+- Test Infrastructure: 設定値検証、環境確認
+- Test Data Generators: データ生成関数のテスト
+- Assertion Helpers: アサーション関数のテスト  
+- Performance Helpers: 時間計測、条件待ちテスト
+- Mock System: Date モック機能のテスト
+- Type Safety: TypeScript型安全性の確認
+- Edge Cases: エッジケース処理のテスト
+```
+
+#### 技術的実装
+
+**Port管理**
+- プロダクション: 3100番ポート
+- テスト: 3101番ポート
+- 分離された環境でテスト実行
+
+**型安全なテストヘルパー**
+```typescript
+export async function testFetchJson<T>(endpoint: string): Promise<T> {
+  // 型安全なHTTPクライアント
+}
+
+export function assertValidTodo(todo: any): asserts todo is Todo {
+  // 実行時型検証とTypeScriptアサーション
+}
+```
+
+**Bun対応Mock System**
+```typescript
+// Jest非依存のモック実装
+export function createMockFunction(implementation?: (...args: any[]) => any): MockFunction {
+  // Bun環境に最適化されたモック関数
+}
+
+// Date.now()の一貫したモック
+initializeMocks(); // → 2024-01-01T00:00:00.000Z固定
+```
+
+**テスト分離とクリーンアップ**
+```typescript
+export async function beforeEach(): Promise<void> {
+  await clearAllTodos(); // 各テスト前にデータクリア
+}
+```
+
+#### 動作確認結果
+
+```bash
+bun test
+Testing infrastructure without server...
+✅ Basic test suite loaded successfully
+
+ 26 pass
+ 0 fail  
+ 72 expect() calls
+Ran 26 tests across 1 file. [302.00ms]
+```
+
+#### 設計方針
+- **TDDのための基盤**: Repository実装前にテスト環境を整備
+- **型安全性**: 全てのヘルパーでTypeScriptの型チェック活用
+- **再利用性**: 各テストで共通利用可能な設計
+- **テスト分離**: テスト間のデータ競合防止機構
+- **Bun最適化**: Bunのテスト機能とAPIを活用
+
+#### 作成ファイル一覧
+- ✅ `/Users/kekezun/ghq/github.com/kkznch/sample-claude-code-subagent/worktree/with-subagent-t-wada/src/__tests__/test-helpers.ts`
+- ✅ `/Users/kekezun/ghq/github.com/kkznch/sample-claude-code-subagent/worktree/with-subagent-t-wada/src/__tests__/setup.ts`  
+- ✅ `/Users/kekezun/ghq/github.com/kkznch/sample-claude-code-subagent/worktree/with-subagent-t-wada/src/__tests__/basic.test.ts`
+
+#### 次フェーズでの利用
+Phase 2のRepository TDD実装で、これらのテストヘルパーを使用:
+```typescript
+import { createTodo, assertValidTodo, clearAllTodos } from './__tests__/test-helpers.js';
+// Repository実装のテスト駆動開発で活用
+```
+
 ---
