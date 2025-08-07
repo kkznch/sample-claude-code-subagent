@@ -97,7 +97,7 @@ export function ensureTestServerRunning(): void {
  * HTTP request options
  */
 export type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS';
   headers?: Record<string, string>;
   body?: unknown;
   timeout?: number;
@@ -134,7 +134,8 @@ export async function testFetch(
   };
 
   if (body && method !== 'GET') {
-    requestInit.body = JSON.stringify(body);
+    // If body is already a string (for testing malformed JSON), use as is
+    requestInit.body = typeof body === 'string' ? body : JSON.stringify(body);
   }
 
   // Add timeout using AbortController

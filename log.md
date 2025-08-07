@@ -118,4 +118,60 @@
 - ✅ `src/__tests__/todo-service.test.ts` - Service TDDテスト
 - ✅ `src/todo-service.ts` - TodoService実装
 
+## Phase 2: HTTP API Layer Implementation - 実装完了
+
+### Task 14: 統合テスト設計 (t-wada)
+**Status**: ✅ COMPLETED  
+**Started**: 2025-08-07  
+**Completed**: 2025-08-07  
+
+#### 統合テスト設計の成果
+- **32個の統合テスト作成**: HTTP API エンドポイント完全検証
+- **Perfect Red Phase**: サーバー未実装での期待通り失敗確認
+- **エンドツーエンドシナリオ**: CRUD操作完全サイクルテスト
+- **エラーハンドリング**: 404/400/405/500ステータス検証
+- **API仕様明確化**: 次フェーズ実装の指針提供
+
+### Task 15: Router + Server実装 (backend-expert + general-purpose)
+**Status**: ✅ COMPLETED  
+**Started**: 2025-08-07  
+**Completed**: 2025-08-07  
+
+#### HTTP API実装の成果
+- **Bun.serve() サーバー**: Port 3100(本番)/3101(テスト)分離
+- **RESTful API完全実装**: GET/POST/PUT/DELETE エンドポイント
+- **Higher-Order Functions**: 関数型ミドルウェアパターン
+- **CORS対応**: フロントエンド開発サポート
+- **堅牢エラーハンドリング**: 適切なHTTPステータスコード
+
+#### 最終テスト結果
+```
+✅ 146 pass (基本26 + Repository46 + Service42 + 統合32)
+✅ 0 fail  
+✅ 654 expect() calls
+✅ [560ms] 全テスト実行完了
+```
+
+#### 実装済みAPI仕様
+```
+GET /api/todos           → 全TODO取得 (200)
+POST /api/todos          → TODO作成 (201) 
+PUT /api/todos/:id       → TODO更新 (200/404)
+DELETE /api/todos/:id    → TODO削除 (200/404)
+OPTIONS /api/todos*      → CORS Preflight (200)
+```
+
+#### アーキテクチャ完成
+```
+HTTP Layer (Server + Router) ✅
+    ↓
+Service Layer (TodoServiceImpl) ✅
+    ↓  
+Repository Layer (InMemoryTodoRepository) ✅
+```
+
+#### 作成ファイル一覧
+- ✅ `src/__tests__/integration.test.ts` - 統合テスト設計
+- ✅ `src/server.ts` - HTTP API サーバー実装
+
 ---
