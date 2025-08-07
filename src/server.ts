@@ -137,7 +137,21 @@ const handlePutTodo = async (req: Request): Promise<Response> => {
 
     // オプションフィールドのバリデーション
     const updates: UpdateTodoRequest = {};
-    if ('title' in body) {
+    const hasTitle = 'title' in body;
+    const hasCompleted = 'completed' in body;
+    
+    // 少なくとも1つのフィールドが必要
+    if (!hasTitle && !hasCompleted) {
+      return Response.json(
+        { error: "Invalid request body" },
+        {
+          status: 400,
+          headers: getCorsHeaders(),
+        }
+      );
+    }
+    
+    if (hasTitle) {
       if (typeof body.title !== 'string') {
         return Response.json(
           { error: "'title' must be a string" },
@@ -149,7 +163,7 @@ const handlePutTodo = async (req: Request): Promise<Response> => {
       }
       updates.title = body.title;
     }
-    if ('completed' in body) {
+    if (hasCompleted) {
       if (typeof body.completed !== 'boolean') {
         return Response.json(
           { error: "'completed' must be a boolean" },
@@ -299,8 +313,33 @@ const server = Bun.serve({
     }
 
     // /todos/:id エンドポイント（パラメータ付き）
-    const idFromPath = parseIdFromPath(pathname);
-    if (idFromPath !== undefined) {
+    // 先に /todos/xxx パターンかチェック
+    if (pathname.startsWith('/todos/')) {
+      const idPart = pathname.substring('/todos/'.length);
+      
+      // 不正なIDパターンを先にチェック（400エラー）
+      if (!idPart || !/^\d+$/.test(idPart)) {
+        return Response.json(
+          { error: "Invalid todo ID" },
+          {
+            status: 400,
+            headers: getCorsHeaders(),
+          }
+        );
+      }
+      
+      const id = parseInt(idPart, 10);
+      if (isNaN(id) || id <= 0) {
+        return Response.json(
+          { error: "Invalid todo ID" },
+          {
+            status: 400,
+            headers: getCorsHeaders(),
+          }
+        );
+      }
+      
+      // 有効なIDなら各メソッドを処理
       switch (method) {
         case "PUT":
           return await handlePutTodo(req);
