@@ -1,5 +1,7 @@
 import { TodoStore } from "./todo-store";
 import type { Todo, CreateTodoRequest, UpdateTodoRequest } from "./types";
+import { logger } from "./logger";
+import { requestMiddleware, type RequestContext } from "./middleware";
 
 // グローバルTodoStoreインスタンス
 const todoStore = new TodoStore();
@@ -31,7 +33,7 @@ const parseIdFromPath = (pathname: string): number | undefined => {
  * GET /todos ハンドラー
  * TodoStoreからすべてのTodoを取得してJSONで返す
  */
-const handleGetTodos = (): Response => {
+const handleGetTodos = async (context?: RequestContext): Promise<Response> => {
   try {
     const todos: Todo[] = todoStore.getAll();
     return Response.json(todos, {
@@ -39,7 +41,7 @@ const handleGetTodos = (): Response => {
       headers: getCorsHeaders(),
     });
   } catch (error) {
-    console.error("Error in handleGetTodos:", error);
+    await logger.error("Error in handleGetTodos", error instanceof Error ? error : new Error(String(error)), context);
     return Response.json(
       { error: "Internal server error" },
       {
@@ -54,7 +56,7 @@ const handleGetTodos = (): Response => {
  * POST /todos ハンドラー
  * 新しいTodoを作成してJSONで返す
  */
-const handlePostTodos = async (req: Request): Promise<Response> => {
+const handlePostTodos = async (req: Request, context?: RequestContext): Promise<Response> => {
   try {
     // リクエストボディをJSONとして解析
     const body = await req.json();
@@ -78,10 +80,9 @@ const handlePostTodos = async (req: Request): Promise<Response> => {
       headers: getCorsHeaders(),
     });
   } catch (error) {
-    console.error("Error in handlePostTodos:", error);
-    
     // TodoStore.createからのバリデーションエラーをキャッチ
     if (error instanceof Error && error.message === "Title cannot be empty") {
+      await logger.warn("Todo creation failed: Title cannot be empty", context, { body: await req.json().catch(() => ({})) });
       return Response.json(
         { error: "Title cannot be empty" },
         {
@@ -91,6 +92,7 @@ const handlePostTodos = async (req: Request): Promise<Response> => {
       );
     }
     
+    await logger.error("Error in handlePostTodos", error instanceof Error ? error : new Error(String(error)), context);
     return Response.json(
       { error: "Internal server error" },
       {
@@ -105,7 +107,7 @@ const handlePostTodos = async (req: Request): Promise<Response> => {
  * PUT /todos/:id ハンドラー
  * 指定されたIDのTodoを更新してJSONで返す
  */
-const handlePutTodo = async (req: Request): Promise<Response> => {
+const handlePutTodo = async (req: Request, context?: RequestContext): Promise<Response> => {
   try {
     // URLからIDを解析
     const url = new URL(req.url);
@@ -193,10 +195,9 @@ const handlePutTodo = async (req: Request): Promise<Response> => {
       headers: getCorsHeaders(),
     });
   } catch (error) {
-    console.error("Error in handlePutTodo:", error);
-    
     // TodoStore.updateからのバリデーションエラーをキャッチ
     if (error instanceof Error && error.message === "Title cannot be empty") {
+      await logger.warn("Todo update failed: Title cannot be empty", context, { todoId: parseIdFromPath(new URL(req.url).pathname) });
       return Response.json(
         { error: "Title cannot be empty" },
         {
@@ -206,6 +207,7 @@ const handlePutTodo = async (req: Request): Promise<Response> => {
       );
     }
     
+    await logger.error("Error in handlePutTodo", error instanceof Error ? error : new Error(String(error)), context);
     return Response.json(
       { error: "Internal server error" },
       {
@@ -220,7 +222,7 @@ const handlePutTodo = async (req: Request): Promise<Response> => {
  * DELETE /todos/:id ハンドラー
  * 指定されたIDのTodoを削除する
  */
-const handleDeleteTodo = async (req: Request): Promise<Response> => {
+const handleDeleteTodo = async (req: Request, context?: RequestContext): Promise<Response> => {
   try {
     // URLからIDを解析
     const url = new URL(req.url);
@@ -254,12 +256,68 @@ const handleDeleteTodo = async (req: Request): Promise<Response> => {
       headers: getCorsHeaders(),
     });
   } catch (error) {
-    console.error("Error in handleDeleteTodo:", error);
+    await logger.error("Error in handleDeleteTodo", error instanceof Error ? error : new Error(String(error)), context);
     return Response.json(
       { error: "Internal server error" },
       {
         status: 500,
         headers: getCorsHeaders(),
+      }
+    );
+  }
+};
+
+/**
+ * GET /health ハンドラー
+ * システムヘルスチェック情報を返す
+ */
+const handleHealthCheck = async (context?: RequestContext): Promise<Response> => {
+  try {
+    const memoryUsage = process.memoryUsage();
+    const uptime = process.uptime();
+    const todoCount = todoStore.getAll().length;
+    
+    const healthData = {
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      uptime: `${Math.floor(uptime)}s`,
+      memory: {
+        used: `${Math.round(memoryUsage.heapUsed / 1024 / 1024)}MB`,
+        total: `${Math.round(memoryUsage.heapTotal / 1024 / 1024)}MB`,
+        external: `${Math.round(memoryUsage.external / 1024 / 1024)}MB`,
+      },
+      todoCount,
+      version: "1.0.0",
+      bunVersion: Bun.version,
+    };
+
+    // ヘルスチェックログ（詳細ログが有効な場合のみ）
+    if (process.env.HEALTH_CHECK_LOGGING === "true") {
+      await logger.healthCheck("healthy", healthData);
+    }
+
+    return Response.json(healthData, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+      },
+    });
+  } catch (error) {
+    await logger.error("Health check failed", error instanceof Error ? error : new Error(String(error)), context);
+    await logger.healthCheck("unhealthy", { error: error instanceof Error ? error.message : String(error) });
+    
+    return Response.json(
+      {
+        status: "unhealthy",
+        timestamp: new Date().toISOString(),
+        error: "Health check failed",
+      },
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "application/json",
+        },
       }
     );
   }
@@ -279,101 +337,146 @@ const handleOptions = (): Response => {
   });
 };
 
+// メインのリクエストハンドラー（ミドルウェア適用前）
+const handleRequest = async (req: Request, context: RequestContext): Promise<Response> => {
+  const url = new URL(req.url);
+  const method = req.method;
+  const pathname = url.pathname;
+
+  // CORS preflight リクエスト処理（特定エンドポイント以外）
+  if (method === "OPTIONS") {
+    // /healthエンドポイントはOPTIONSをサポートしない
+    if (pathname === "/health") {
+      return Response.json(
+        { error: `Method ${method} not allowed for /health` },
+        {
+          status: 405,
+          headers: getCorsHeaders(),
+        }
+      );
+    }
+    return handleOptions();
+  }
+
+  // ヘルスチェックエンドポイント
+  if (pathname === "/health") {
+    if (method === "GET") {
+      return await handleHealthCheck(context);
+    } else {
+      return Response.json(
+        { error: `Method ${method} not allowed for /health` },
+        {
+          status: 405,
+          headers: getCorsHeaders(),
+        }
+      );
+    }
+  }
+
+  // /todos エンドポイント
+  if (pathname === "/todos") {
+    switch (method) {
+      case "GET":
+        return await handleGetTodos(context);
+      case "POST":
+        return await handlePostTodos(req, context);
+      default:
+        return Response.json(
+          { error: `Method ${method} not allowed for /todos` },
+          {
+            status: 405,
+            headers: getCorsHeaders(),
+          }
+        );
+    }
+  }
+
+  // /todos/:id エンドポイント（パラメータ付き）
+  // 先に /todos/xxx パターンかチェック
+  if (pathname.startsWith('/todos/')) {
+    const idPart = pathname.substring('/todos/'.length);
+    
+    // 不正なIDパターンを先にチェック（400エラー）
+    if (!idPart || !/^\d+$/.test(idPart)) {
+      return Response.json(
+        { error: "Invalid todo ID" },
+        {
+          status: 400,
+          headers: getCorsHeaders(),
+        }
+      );
+    }
+    
+    const id = parseInt(idPart, 10);
+    if (isNaN(id) || id <= 0) {
+      return Response.json(
+        { error: "Invalid todo ID" },
+        {
+          status: 400,
+          headers: getCorsHeaders(),
+        }
+      );
+    }
+    
+    // 有効なIDなら各メソッドを処理
+    switch (method) {
+      case "PUT":
+        return await handlePutTodo(req, context);
+      case "DELETE":
+        return await handleDeleteTodo(req, context);
+      default:
+        return Response.json(
+          { error: `Method ${method} not allowed for /todos/:id` },
+          {
+            status: 405,
+            headers: getCorsHeaders(),
+          }
+        );
+    }
+  }
+
+  // 404 Not Found
+  return Response.json(
+    { error: `Not found: ${pathname}` },
+    {
+      status: 404,
+      headers: getCorsHeaders(),
+    }
+  );
+};
+
 // Bun.serve()でHTTPサーバーを起動
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3200;
 const server = Bun.serve({
   port: PORT,
-  // fetch関数で全てのリクエストをルーティング
+  // fetch関数で全てのリクエストをミドルウェア経由でルーティング
   fetch: async (req) => {
-    const url = new URL(req.url);
-    const method = req.method;
-    const pathname = url.pathname;
-
-    // CORS preflight リクエスト処理
-    if (method === "OPTIONS") {
-      return handleOptions();
-    }
-
-    // /todos エンドポイント
-    if (pathname === "/todos") {
-      switch (method) {
-        case "GET":
-          return handleGetTodos();
-        case "POST":
-          return await handlePostTodos(req);
-        default:
-          return Response.json(
-            { error: `Method ${method} not allowed for /todos` },
-            {
-              status: 405,
-              headers: getCorsHeaders(),
-            }
-          );
-      }
-    }
-
-    // /todos/:id エンドポイント（パラメータ付き）
-    // 先に /todos/xxx パターンかチェック
-    if (pathname.startsWith('/todos/')) {
-      const idPart = pathname.substring('/todos/'.length);
-      
-      // 不正なIDパターンを先にチェック（400エラー）
-      if (!idPart || !/^\d+$/.test(idPart)) {
-        return Response.json(
-          { error: "Invalid todo ID" },
-          {
-            status: 400,
-            headers: getCorsHeaders(),
-          }
-        );
-      }
-      
-      const id = parseInt(idPart, 10);
-      if (isNaN(id) || id <= 0) {
-        return Response.json(
-          { error: "Invalid todo ID" },
-          {
-            status: 400,
-            headers: getCorsHeaders(),
-          }
-        );
-      }
-      
-      // 有効なIDなら各メソッドを処理
-      switch (method) {
-        case "PUT":
-          return await handlePutTodo(req);
-        case "DELETE":
-          return await handleDeleteTodo(req);
-        default:
-          return Response.json(
-            { error: `Method ${method} not allowed for /todos/:id` },
-            {
-              status: 405,
-              headers: getCorsHeaders(),
-            }
-          );
-      }
-    }
-
-    // 404 Not Found
-    return Response.json(
-      { error: `Not found: ${pathname}` },
-      {
-        status: 404,
-        headers: getCorsHeaders(),
-      }
-    );
+    return await requestMiddleware.execute(req, handleRequest);
   },
 });
 
-console.log(`🚀 Todo API サーバーが http://localhost:${server.port} で起動したわよ！`);
-console.log(`📋 使用可能なエンドポイント:`);
-console.log(`  GET    http://localhost:${server.port}/todos      - 全てのTodoを取得`);
-console.log(`  POST   http://localhost:${server.port}/todos      - 新しいTodoを作成`);
-console.log(`  PUT    http://localhost:${server.port}/todos/:id  - Todoを更新`);
-console.log(`  DELETE http://localhost:${server.port}/todos/:id  - Todoを削除`);
-console.log(`💡 Phase 2-2 完了！全てのCRUD操作が使用可能よ。`);
+// システム起動ログ
+await logger.systemStart(server.port, {
+  endpoints: [
+    "GET /todos - 全てのTodoを取得",
+    "POST /todos - 新しいTodoを作成",
+    "PUT /todos/:id - Todoを更新",
+    "DELETE /todos/:id - Todoを削除",
+    "GET /health - ヘルスチェック",
+  ],
+  phase: "Phase 4 - 品質強化完了",
+});
+
+// 開発環境では追加でコンソール表示
+if (process.env.NODE_ENV !== "production") {
+  console.log(`📋 使用可能なエンドポイント:`);
+  console.log(`  GET    http://localhost:${server.port}/todos      - 全てのTodoを取得`);
+  console.log(`  POST   http://localhost:${server.port}/todos      - 新しいTodoを作成`);
+  console.log(`  PUT    http://localhost:${server.port}/todos/:id  - Todoを更新`);
+  console.log(`  DELETE http://localhost:${server.port}/todos/:id  - Todoを削除`);
+  console.log(`  GET    http://localhost:${server.port}/health     - ヘルスチェック`);
+  console.log(`✨ Phase 4 完了！品質強化とモニタリング機能が使用可能よ。`);
+}
 
 // テスト用にサーバーとTodoStoreをexport
 export { server, todoStore };

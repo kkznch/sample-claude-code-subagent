@@ -145,6 +145,118 @@ test("GET /todos - レスポンスデータ形式の詳細確認", async () => {
 });
 
 /**
+ * GET /health エンドポイントのテスト（ヘルスチェック）
+ */
+test("GET /health - ヘルスチェックが正常に動作する", async () => {
+  const response = await fetch(`${BASE_URL}/health`);
+  
+  // ステータスコードの確認
+  expect(response.status).toBe(200);
+  
+  // Content-Typeヘッダーの確認
+  expect(response.headers.get("Content-Type")).toBe("application/json");
+  
+  // キャッシュ制御ヘッダーの確認
+  expect(response.headers.get("Cache-Control")).toBe("no-cache, no-store, must-revalidate");
+  
+  // レスポンスボディの確認
+  const healthData = await response.json();
+  
+  // 必須フィールドの確認
+  expect(healthData.status).toBe("healthy");
+  expect(healthData.timestamp).toBeDefined();
+  expect(typeof healthData.timestamp).toBe("string");
+  expect(healthData.uptime).toBeDefined();
+  expect(healthData.todoCount).toBeDefined();
+  expect(typeof healthData.todoCount).toBe("number");
+  expect(healthData.version).toBe("1.0.0");
+  expect(healthData.bunVersion).toBeDefined();
+  
+  // メモリ情報の確認
+  expect(healthData.memory).toBeDefined();
+  expect(healthData.memory.used).toBeDefined();
+  expect(healthData.memory.total).toBeDefined();
+  expect(healthData.memory.external).toBeDefined();
+  
+  // メモリ使用量の形式確認（XXXMBの形式）
+  expect(healthData.memory.used).toMatch(/^\d+MB$/);
+  expect(healthData.memory.total).toMatch(/^\d+MB$/);
+  expect(healthData.memory.external).toMatch(/^\d+MB$/);
+  
+  // アップタイムの形式確認（XXXsの形式）
+  expect(healthData.uptime).toMatch(/^\d+s$/);
+  
+  // タイムスタンプがISO形式であることを確認
+  expect(() => new Date(healthData.timestamp)).not.toThrow();
+  
+  console.log(`✅ ヘルスチェック成功: status=${healthData.status}, uptime=${healthData.uptime}, todos=${healthData.todoCount}`);
+});
+
+/**
+ * OPTIONS /health エンドポイントのテスト
+ */
+test("OPTIONS /health - ヘルスチェックでメソッド不許可エラーを返す", async () => {
+  const response = await fetch(`${BASE_URL}/health`, {
+    method: "OPTIONS"
+  });
+  
+  // ステータスコードの確認（ヘルスチェックはOPTIONSをサポートしない）
+  expect(response.status).toBe(405);
+  
+  // Content-Typeヘッダーの確認
+  expect(response.headers.get("Content-Type")).toBe("application/json");
+  
+  // エラーメッセージの確認
+  const error = await response.json();
+  expect(error.error).toContain("Method OPTIONS not allowed for /health");
+  
+  console.log(`🚫 /health OPTIONS拒否確認: ${error.error}`);
+});
+
+/**
+ * POST /health エンドポイントのテスト
+ */
+test("POST /health - ヘルスチェックでメソッド不許可エラーを返す", async () => {
+  const response = await fetch(`${BASE_URL}/health`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ test: "data" })
+  });
+  
+  // ステータスコードの確認
+  expect(response.status).toBe(405);
+  
+  // Content-Typeヘッダーの確認
+  expect(response.headers.get("Content-Type")).toBe("application/json");
+  
+  // エラーメッセージの確認
+  const error = await response.json();
+  expect(error.error).toContain("Method POST not allowed for /health");
+  
+  console.log(`🚫 /health POST拒否確認: ${error.error}`);
+});
+
+/**
+ * ヘルスチェック - レスポンス時間の測定
+ */
+test("GET /health - レスポンス時間の測定", async () => {
+  const startTime = performance.now();
+  const response = await fetch(`${BASE_URL}/health`);
+  const endTime = performance.now();
+  
+  const responseTime = endTime - startTime;
+  
+  // ヘルスチェックは高速であることを期待（通常100ms以下）
+  expect(responseTime).toBeLessThan(1000); // 1秒以下
+  expect(response.status).toBe(200);
+  
+  const healthData = await response.json();
+  expect(healthData.status).toBe("healthy");
+  
+  console.log(`⏱️ ヘルスチェックレスポンス時間: ${responseTime.toFixed(2)}ms`);
+});
+
+/**
  * サーバー起動/停止の確実性テスト
  */
 test("Server lifecycle - サーバーが正常に応答している", async () => {
