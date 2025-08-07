@@ -50,8 +50,9 @@ const handleOptions = (): Response => {
 };
 
 // Bun.serve()でHTTPサーバーを起動
+const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3200;
 const server = Bun.serve({
-  port: 3200,
+  port: PORT,
   routes: {
     "/todos": {
       GET: handleGetTodos,
@@ -77,3 +78,6 @@ console.log(`🚀 Todo API サーバーが http://localhost:${server.port} で�
 console.log(`📋 使用可能なエンドポイント:`);
 console.log(`  GET http://localhost:${server.port}/todos - 全てのTodoを取得`);
 console.log(`💡 テスト用に初期データを追加するのもいいかもしれないわね...`);
+
+// テスト用にサーバーとTodoStoreをexport
+export { server, todoStore };
