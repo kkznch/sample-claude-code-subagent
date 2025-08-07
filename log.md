@@ -49,3 +49,16 @@
 - **品質**: 品質ゲート設定、完全な環境分離、CORSテスト完備
 
 ---
+
+### Phase 2-2: 全エンドポイント実装完了
+- **時刻**: Phase 2-2完了
+- **担当**: Backend-Expert
+- **成果**:
+  - POST /todos: Todo作成（201 Created、バリデーション付き）
+  - PUT /todos/:id: Todo更新（completed/title更新、404対応）
+  - DELETE /todos/:id: Todo削除（204 No Content、404対応）
+  - 完全なCRUD API実装完了
+  - 型安全なパラメータ処理とエラーハンドリング
+- **技術**: 適切なHTTPステータス、JSONパース、バリデーション完備
+
+---
