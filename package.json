@@ -1,11 +1,19 @@
 {
   "name": "sample-claude-code-subagent",
   "scripts": {
-    "dev": "bun run src/server.ts"
+    "dev": "bun --hot src/server.ts",
+    "start": "bun src/server.ts",
+    "test": "bun test",
+    "test:watch": "bun test --watch"
   },
   "devDependencies": {
     "@tsconfig/bun": "^1.0.8",
     "@types/bun": "latest"
   },
-  "private": true
+  "private": true,
+  "module": "index.ts",
+  "type": "module",
+  "peerDependencies": {
+    "typescript": "^5"
+  }
 }
