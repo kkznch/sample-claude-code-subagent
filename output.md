@@ -185,3 +185,193 @@ type ApiResponse<T> = {
 4. **制約の中での最適解**: Bunの制約を活かした独創的な設計パターン
 
 この議論を通じて、当初のシンプルな仕様を、保守性・品質・セキュリティを考慮した包括的なプランに発展させることができた。各エージェントの専門性が互いを補完し、実装品質の向上に大きく貢献している。
+
+---
+
+## 第2回議論: 実装フロー策定
+
+### 議論の経緯
+
+プランニングフェーズ完了後、具体的な実装フローについて各subagentと再度議論を実施。実装順序、作業分担、品質管理、進行方法について専門家の視点から詳細な戦略を策定した。
+
+---
+
+## 1. General-Purpose Agent: 実装フロー戦略
+
+### エージェントのアプローチ
+- **効率性重視**: テストファーストを徹底した段階的実装
+- **実践的視点**: 並行開発と継続的リファクタリングの提案
+- **統合重視**: 品質管理体制とチーム連携の最適化
+
+### 主要提案内容
+
+#### 実装順序の最適化
+```
+Phase 1: テストファースト基盤構築
+1. 型定義 (types.ts)
+2. テストヘルパー (test-helpers.ts)
+3. Repository層のテスト + 最小実装
+4. Service層のテスト + 最小実装
+
+Phase 2: 統合とAPI完成
+5. 統合テスト作成 (server.test.ts)
+6. Router + Server実装
+7. エラーハンドリング強化
+8. 全体リファクタリング
+```
+
+#### 作業分担戦略
+- **t-wada**: Phase 1の全テスト設計・実装、異常系テストの網羅的設計
+- **backend-expert**: Repository Pattern実装、Service層のビジネスロジック設計
+- **general-purpose**: 統合作業とデバッグ、エラーハンドリング統一
+
+#### 品質管理の徹底
+- **型安全性**: strict mode + 明示的型定義
+- **テストカバレッジ**: 最低90%以上
+- **パフォーマンス**: レスポンス100ms以内
+- **レビュー体制**: 各subagentの専門性による多角的チェック
+
+### エージェントからの重要な提言
+> "攻撃的に並行開発を進めて、継続的リファクタリングで品質を向上させましょう。段階的TDDアプローチで確実に進めることが重要です。"
+
+---
+
+## 2. T-wada Agent: テスト駆動実装戦略
+
+### エージェントのアプローチ
+- **TDD原理主義**: Red-Green-Refactorサイクルの徹底適用
+- **品質ファースト**: テストケース網羅性と異常系重視
+- **教育的視点**: テストが仕様書として機能する設計
+
+### 主要提案内容
+
+#### TDD実践方法
+```typescript
+// Red-Green-Refactorサイクルの例
+// 1. Red: 失敗するテストを書く
+test('should create todo with valid data', async () => {
+  const todoData = { title: 'Test Todo' };
+  const result = await todoService.createTodo(todoData);
+  expect(result.success).toBe(true);
+  expect(result.data.id).toBeDefined();
+});
+
+// 2. Green: 最小限の実装で通す
+// 3. Refactor: 設計を改善
+```
+
+#### テスト実装順序: Inside-Out アプローチ
+1. **Domain層** (エンティティ、値オブジェクト)
+2. **Repository層** (データアクセス)
+3. **Service層** (ビジネスロジック)
+4. **API層** (エンドポイント)
+5. **統合テスト**
+
+#### 品質保証戦略
+- **カバレッジ目標**: ユニットテスト90%以上、統合テスト主要フロー100%
+- **品質ゲート**: 各段階での厳格な品質チェック
+- **テスタビリティ設計**: 依存性注入、純粋関数、単一責任の原則
+
+### エージェントからの重要な提言
+> "テストファーストで進めれば後戻りリスクを最小化できます。各テストケースが仕様書の役割を果たし、実装者にとって明確なガイドラインとなります。"
+
+---
+
+## 3. Backend Expert Agent: アーキテクチャ実装戦略
+
+### エージェントのアプローチ
+- **アーキテクチャファースト**: 設計パターンの確実な実装
+- **技術的挑戦**: Bunの制約を活かした独創的な解決策
+- **セキュリティ意識**: セキュリティ要件の自然な組み込み
+
+### 主要提案内容
+
+#### 最適実装順序
+1. **型定義とインターフェース** (Foundation)
+2. **Repository Pattern** (Data Layer)
+3. **Service Layer** (Business Logic)
+4. **Routing** (Presentation Layer)  
+5. **Middleware & Error Handling** (Cross-cutting Concerns)
+
+#### コア機能実装方針
+
+##### Higher-Order Functions によるミドルウェア実装
+```typescript
+type Middleware = (handler: RequestHandler) => RequestHandler;
+
+const withAuth: Middleware = (handler) => async (req) => {
+  const token = req.headers.get('Authorization');
+  if (!token) throw new AuthError('Unauthorized');
+  
+  const user = await validateToken(token);
+  req.user = user;
+  return handler(req);
+};
+```
+
+##### Repository Pattern の活用
+```typescript
+interface Repository<T, K> {
+  findById(id: K): Promise<T | null>;
+  findAll(): Promise<T[]>;
+  save(entity: T): Promise<T>;
+  delete(id: K): Promise<void>;
+}
+```
+
+#### Bun特有の最適化
+- **パフォーマンス重視**: Bunの標準機能を最大限活用
+- **メモリ管理**: 効率的なデータ処理
+- **型安全性**: 実行時バリデーション併用
+
+### エージェントからの重要な提言
+> "依存関係を意識した実装順序と、Bunの標準機能を最大活用することで技術的に完璧なバックエンドを実現できます。制約こそが創造性を生むのです。"
+
+---
+
+## 統合された実装フロー決定版
+
+### Phase 1: テストファースト基盤構築
+```
+1. 型定義・インターフェース設計 (All Agents)
+2. テストヘルパー・環境構築 (t-wada)
+3. Repository層 TDD (t-wada + backend-expert)
+4. Service層 TDD (t-wada + backend-expert)
+```
+
+### Phase 2: 統合とAPI完成
+```
+5. 統合テスト設計 (t-wada)
+6. Router + Server実装 (backend-expert + general-purpose)
+7. エラーハンドリング・セキュリティ (backend-expert)
+8. 全体統合・リファクタリング (All Agents)
+```
+
+### 作業分担最終版
+
+**T-wada エージェント**
+- 全テスト設計・実装、TDDガイドライン、品質保証
+- 成果物: テストケース、テストヘルパー、品質レポート
+
+**Backend Expert エージェント**  
+- アーキテクチャ実装、セキュリティ、パフォーマンス最適化
+- 成果物: コアビジネスロジック、セキュリティ機能
+
+**General-Purpose エージェント**
+- 統合作業、開発環境、全体調整
+- 成果物: 統合システム、開発ツール、ドキュメント
+
+### 品質管理基準
+- ✅ **テストカバレッジ**: ユニット90%以上、統合100%
+- ✅ **型安全性**: strict mode + 明示的型定義
+- ✅ **パフォーマンス**: レスポンス100ms以内
+- ✅ **Red-Green-Refactor**: 全実装でTDD厳守
+
+## 実装フロー議論の成果
+
+1. **統合された戦略**: 3つの専門視点を統合した包括的実装戦略
+2. **明確な役割分担**: 各subagentの専門性を活かした効率的な分業体制
+3. **品質保証体制**: テストファーストによる確実な品質管理
+4. **技術的最適化**: Bunの制約を活かした独創的な設計パターン
+
+この実装フロー議論により、プランニングフェーズから実装フェーズへのスムーズな移行が可能となり、高品質なTODOアプリバックエンドの実装に向けた確固とした基盤が整った。各エージェントの専門性が相互に補完し合い、技術的に優れた実装戦略が完成している。
