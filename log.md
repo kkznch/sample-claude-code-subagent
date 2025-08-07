@@ -67,4 +67,55 @@
 - ✅ `src/__tests__/todo-repository.test.ts` - Repository TDDテスト
 - ✅ `src/todo-repository.ts` - InMemoryTodoRepository実装
 
+### Task 13: Service層のTDD実装 (t-wada + backend-expert)
+**Status**: ✅ COMPLETED  
+**Started**: 2025-08-07  
+**Completed**: 2025-08-07  
+
+#### TDD実行結果
+```
+✅ 114 pass (基本26 + Repository46 + Service42)
+✅ 0 fail  
+✅ 534 expect() calls
+✅ [332ms] 全テスト実行完了
+```
+
+#### Service層実装の特徴
+
+**1. t-wada エージェント: Service層TDDテスト**
+- 42個のService層テストケース作成
+- Unit Tests: MockRepository を使った独立テスト
+- Integration Tests: 実Repository を使った統合テスト
+- エッジケースとビジネスロジック検証
+
+**2. backend-expert エージェント: TodoService実装**
+- TodoServiceインターフェース完全実装
+- 依存性注入によるテスタビリティ確保
+- 統一ApiResponse形式での全レスポンス
+- 包括的入力バリデーションとエラーハンドリング
+
+#### 実装済み機能一覧
+
+**基本サービス操作**
+- `getTodos()`: 全TODO取得（ApiResponse形式）
+- `getTodoById()`: ID指定取得（存在チェック付き）
+- `createTodo()`: TODO作成（バリデーション付き）
+- `updateTodo()`: TODO更新（部分更新対応）
+- `deleteTodo()`: TODO削除（存在確認）
+- `toggleTodo()`: 完了状態切り替えロジック
+
+**高度サービス機能**
+- `getFilteredTodos()`: フィルタリング検索
+- `getPaginatedTodos()`: ページネーション対応
+
+#### Service層の責務実現
+- **ビジネスロジック**: Repository CRUD + ビジネスルール
+- **データ変換**: HTTP形式 ⟷ Domain オブジェクト変換
+- **バリデーション**: サービス層での入力妥当性検証
+- **エラーハンドリング**: 統一ApiResponse形式での例外処理
+
+#### 作成ファイル一覧
+- ✅ `src/__tests__/todo-service.test.ts` - Service TDDテスト
+- ✅ `src/todo-service.ts` - TodoService実装
+
 ---
